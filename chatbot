@@ -1,0 +1,78 @@
+# Before running:
+# pip install azure-ai-projects>=2.0.0 azure-identity
+
+from azure.identity import DefaultAzureCredential
+from azure.ai.projects import AIProjectClient
+
+
+# Replace with your Azure AI Project endpoint
+MY_ENDPOINT = ""
+
+
+def main():
+    # Create project client
+    project_client = AIProjectClient(
+        endpoint=MY_ENDPOINT,
+        credential=DefaultAzureCredential(),
+    )
+
+    # Get OpenAI client
+    openai_client = project_client.get_openai_client()
+
+    # Agent details
+    agent_name = "chat-agent"
+    agent_version = "1"
+
+    # Store full conversation history
+    conversation_history = []
+
+    print("=== Azure AI Terminal Chat ===")
+    print("Type 'exit' to quit.\n")
+
+    while True:
+        user_message = input("You: ").strip()
+
+        # Exit condition
+        if user_message.lower() in ["exit", "quit"]:
+            print("Ending chat...")
+            break
+
+        # Skip empty messages
+        if not user_message:
+            continue
+
+        # Add user message to history
+        conversation_history.append({
+            "role": "user",
+            "content": user_message
+        })
+
+        try:
+            # Send conversation to agent
+            response = openai_client.responses.create(
+                input=conversation_history,
+                extra_body={
+                    "agent_reference": {
+                        "name": agent_name,
+                        "version": agent_version,
+                        "type": "agent_reference"
+                    }
+                }
+            )
+
+            assistant_reply = response.output_text
+
+            print(f"Agent: {assistant_reply}\n")
+
+            # Save assistant reply in history
+            conversation_history.append({
+                "role": "assistant",
+                "content": assistant_reply
+            })
+
+        except Exception as e:
+            print(f"Error: {e}\n")
+
+
+if __name__ == "__main__":
+    main()
